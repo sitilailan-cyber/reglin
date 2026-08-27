@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Regresi Linear - Edukasi Menarik</title>
+    
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Load simple-statistics -->
+    <script src="https://unpkg.com/simple-statistics@7.8.2/dist/simple-statistics.min.js"></script>
+    
+    <!-- Load Google Fonts: Orbitron (Futuristik) & Quicksand (Lucu/Ramah) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --cute-cyan: #00e5ff;
+            --cute-pink: #ff5cd1;
+            --cute-purple: #9d4edd;
+            --bg-color: #1a0b2e;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Animated Background */
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #15002b, #2d1445, #1f083d, #15002b);
+            background-size: 300% 300%;
+            animation: gradientBG 12s ease infinite;
+            font-family: 'Quicksand', sans-serif;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Responsive Scale Container - Fleksibel di HP, 16:9 di Desktop */
+        .scale-container {
+            width: 100vw;
+            height: 100dvh;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @media (min-width: 1024px) {
+            .scale-container {
+                height: 56.25vw;
+                max-height: 100vh;
+                max-width: 177.78vh;
+                box-shadow: 0 0 40px rgba(0,0,0,0.5);
+                border-radius: 20px;
+            }
+        }
+
+        /* Sistem Transisi Layar */
+        .screen {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex;
+            transition: opacity 0.6s ease-in-out, transform 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            padding: 4vmin;
+            box-sizing: border-box;
+            background: transparent;
+            overflow-x: hidden;
+            overflow-y: auto; /* Memungkinkan scroll pada layar kecil */
+        }
+        
+        .screen.hidden-screen {
+            opacity: 0;
+            transform: scale(0.9);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Glassmorphism Panels dengan Sudut Membulat (Ramah Anak SMA) */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 2px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            border-radius: 24px; /* Sudut lebih membulat */
+        }
+
+        .header-title {
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 2px;
+            background: linear-gradient(to right, var(--cute-cyan), var(--cute-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(255, 92, 209, 0.4);
+        }
+
+        /* Tabel & Input */
+        .neon-input {
+            width: 100%;
+            background: rgba(255,255,255,0.03);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            color: white;
+            text-align: center;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            padding: 6px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .neon-input:focus {
+            outline: none;
+            border-color: var(--cute-cyan);
+            background: rgba(0, 229, 255, 0.1);
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        input[type="number"]::-webkit-inner-spin-button, 
+        input[type="number"]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; margin: 0; 
+        }
+
+        .editable-header {
+            background: transparent;
+            border: none;
+            border-bottom: 2px dashed var(--cute-pink);
+            color: var(--cute-pink);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            text-align: center;
+            width: 100%;
+            padding-bottom: 4px;
+            cursor: text;
+            transition: all 0.3s;
+        }
+        
+        .editable-header:focus {
+            outline: none;
+            border-bottom-style: solid;
+            color: white;
+            text-shadow: 0 0 8px var(--cute-pink);
+        }
+
+        /* Tombol Lucu & Futuristik */
+        .cute-btn {
+            background: linear-gradient(45deg, var(--cute-purple), var(--cute-pink));
+            border: none;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-radius: 999px; /* Pill shape */
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 15px rgba(255, 92, 209, 0.4);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .cute-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 6px 20px rgba(0, 229, 255, 0.6);
+            background: linear-gradient(45deg, var(--cute-cyan), var(--cute-purple));
+        }
+
+        .cute-btn:active {
+            transform: translateY(2px) scale(0.98);
+        }
+
+        .btn-reset {
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: none;
+            color: #d1d5db;
+        }
+        .btn-reset:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 8px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-thumb { 
+            background: var(--cute-purple); 
+            border-radius: 10px; 
+        }
+
+        /* Efek Teks Halaman Hasil */
+        .glow-text-cyan { text-shadow: 0 0 10px var(--cute-cyan); color: var(--cute-cyan); }
+        .glow-text-pink { text-shadow: 0 0 10px var(--cute-pink); color: var(--cute-pink); }
+
+        /* Animasi Hujan Angka */
+        #numberRain {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+        .falling-number {
+            position: absolute;
+            top: -10%;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.2);
+            animation: fall linear forwards;
+            text-shadow: 0 0 8px rgba(0, 229, 255, 0.3);
+        }
+        @keyframes fall {
+            to { top: 110%; transform: rotate(360deg); }
+        }
+
+        /* Animasi Mengambang untuk Kotak Hasil */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+            100% { transform: translateY(0px); }
+        }
+        .floating-box {
+            animation: float 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="scale-container">
+        
+        <!-- ================= LAYAR 1: MENU DEPAN ================= -->
+        <div id="startScreen" class="screen flex-col items-center z-50 bg-[#15002b]">
+            <div id="numberRain"></div>
+            
+            <div class="glass-panel p-5 md:p-10 mx-4 my-auto flex flex-col items-center z-10 text-center max-w-2xl transform transition-transform hover:scale-105 duration-500">
+                <div class="mb-2 md:mb-4 text-4xl md:text-5xl">✨📊✨</div>
+                <h1 class="header-title text-3xl md:text-5xl font-black mb-3 md:mb-6 leading-tight">
+                    SIMULASI REGRESI LINEAR
+                </h1>
+                <p class="text-gray-300 font-semibold mb-6 md:mb-10 text-sm md:text-lg opacity-90 max-w-md">
+                    Mari bereksperimen dengan data! Masukkan angka-angkamu dan temukan pola hubungan di antara mereka.
+                </p>
+                <button id="startBtn" class="cute-btn text-base md:text-xl py-3 px-8 md:py-4 md:px-12 font-bold w-full max-w-xs flex items-center justify-center gap-3">
+                    <span>MULAI SEKARANG</span>
+                    <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= LAYAR 2: APLIKASI UTAMA ================= -->
+        <div id="appScreen" class="screen hidden-screen flex-col gap-4">
+            
+            <!-- Header Aplikasi (Minimalis) -->
+            <header class="glass-panel py-2 px-4 md:px-6 flex justify-center items-center z-10 shrink-0 border-t-0 border-x-0 rounded-b-3xl rounded-t-none bg-opacity-40">
+                <h1 class="header-title text-xl md:text-2xl font-bold text-center">SIMULASI REGRESI LINEAR</h1>
+            </header>
+
+            <!-- Area Konten Utama (Atas-Bawah di HP, Kiri-Kanan di Desktop) -->
+            <div class="flex flex-col lg:flex-row flex-none lg:flex-1 gap-4 w-full h-auto lg:h-full lg:overflow-hidden pt-2 pb-8 lg:pb-0">
+                
+                <!-- PANEL KIRI: Tabel & Kontrol -->
+                <div class="glass-panel w-full lg:w-2/5 flex flex-col p-4 shrink-0 relative overflow-hidden h-[550px] lg:h-auto">
+                    <!-- Hiasan latar lucu -->
+                    <div class="absolute -right-10 -top-10 w-32 h-32 bg-[var(--cute-pink)] rounded-full blur-3xl opacity-20 pointer-events-none"></div>
+
+                    <!-- Area Tabel -->
+                    <div class="flex-1 overflow-auto custom-scroll pr-2 mb-4 bg-black/20 rounded-xl p-2 border border-white/5">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="sticky top-0 bg-[#2d1445]/95 backdrop-blur-md z-10 rounded-lg shadow-lg">
+                                <tr>
+                                    <th class="p-2 text-center text-gray-400 font-bold w-10 text-xs">NO</th>
+                                    <th class="p-2 text-center">
+                                        <input type="text" id="varXName" class="editable-header" value="Ketik Variabel X disini" onchange="updateChartLabels()">
+                                    </th>
+                                    <th class="p-2 text-center">
+                                        <input type="text" id="varYName" class="editable-header" value="Ketik Variabel Y disini" onchange="updateChartLabels()">
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="dataTableBody">
+                                <!-- Baris dirender via JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Area Aksi & Hasil -->
+                    <div class="flex flex-col gap-3 shrink-0 z-10">
+                        <div class="flex gap-2">
+                            <button id="calcBtn" class="cute-btn text-sm font-bold py-3 px-4 w-3/4 flex justify-center items-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path></svg>
+                                <span>BUAT GARIS REGRESI</span>
+                            </button>
+                            <button id="resetBtn" class="cute-btn btn-reset text-sm font-bold py-3 px-2 w-1/4">
+                                RESET
+                            </button>
+                        </div>
+                        
+                        <!-- Kotak Hasil -->
+                        <div id="resultsArea" class="hidden floating-box p-4 rounded-2xl border-2 border-[var(--cute-cyan)] bg-[rgba(0,229,255,0.05)] shadow-[0_0_20px_rgba(0,229,255,0.15)] relative overflow-hidden">
+                            <div class="absolute -right-4 -bottom-4 text-6xl opacity-10">📈</div>
+                            
+                            <h3 class="font-bold text-white mb-2 pb-1 border-b border-white/20 font-['Orbitron'] text-sm flex items-center gap-2">
+                                <div class="w-2 h-2 rounded-full bg-[var(--cute-cyan)] animate-pulse"></div>
+                                HASIL ANALISIS
+                            </h3>
+                            
+                            <div class="grid grid-cols-2 gap-3 mt-3">
+                                <div class="bg-black/30 p-2 rounded-lg text-center border border-white/5">
+                                    <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">Korelasi (r)</p>
+                                    <p id="corrValue" class="text-xl font-bold text-white glow-text-cyan">0.00</p>
+                                </div>
+                                <div class="bg-black/30 p-2 rounded-lg text-center border border-white/5 flex flex-col justify-center">
+                                    <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">Hubungan</p>
+                                    <p id="corrType" class="text-xs font-bold glow-text-pink leading-tight">Menunggu...</p>
+                                </div>
+                            </div>
+                            <div class="mt-3 bg-black/30 p-2 rounded-lg text-center border border-white/5">
+                                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">Persamaan Garis (Model)</p>
+                                <p id="eqValue" class="text-sm font-bold text-white font-['Orbitron'] tracking-wide"></p>
+                            </div>
+                        </div>
+                        
+                        <!-- Pesan Error -->
+                        <div id="errorArea" class="hidden p-3 border-2 border-red-400 bg-red-500/20 text-red-200 text-xs text-center rounded-xl font-bold animate-bounce shadow-[0_0_15px_rgba(239,68,68,0.4)]">
+                            Ups! Ketik minimal 2 baris data X dan Y yang valid ya! 😅
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL KANAN: Grafik Scatter -->
+                <div class="glass-panel w-full lg:w-3/5 p-4 relative flex flex-col overflow-hidden min-h-[450px] lg:min-h-0 lg:h-auto">
+                    <!-- Hiasan latar lucu -->
+                    <div class="absolute -left-20 -bottom-20 w-64 h-64 bg-[var(--cute-cyan)] rounded-full blur-[80px] opacity-10 pointer-events-none"></div>
+                    
+                    <div class="flex-1 w-full relative bg-black/20 rounded-xl border border-white/5 p-2 min-h-[400px] lg:min-h-0">
+                        <canvas id="scatterChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const startScreen = document.getElementById('startScreen');
+        const appScreen = document.getElementById('appScreen');
+        const startBtn = document.getElementById('startBtn');
+        const tbody = document.getElementById('dataTableBody');
+        const calcBtn = document.getElementById('calcBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const resultsArea = document.getElementById('resultsArea');
+        const errorArea = document.getElementById('errorArea');
+        const corrValue = document.getElementById('corrValue');
+        const corrType = document.getElementById('corrType');
+        const eqValue = document.getElementById('eqValue');
+        const varXInput = document.getElementById('varXName');
+        const varYInput = document.getElementById('varYName');
+
+        let scatterChart;
+        let showRegressionLine = false;
+
+        // --- SISTEM MENU DEPAN & ANIMASI HUJAN ANGKA ---
+
+        // Buat efek hujan angka/simbol matematika
+        function createFallingNumbers() {
+            const container = document.getElementById('numberRain');
+            const chars = ['0','1','2','3','4','5','6','7','8','9','+','-','=','%','x','y'];
+            const colors = ['#00e5ff', '#ff5cd1', '#9d4edd', '#ffffff'];
+            
+            setInterval(() => {
+                // Jangan buat angka jika layar start tersembunyi untuk menghemat resource
+                if (startScreen.classList.contains('hidden-screen')) return;
+
+                const drop = document.createElement('div');
+                drop.className = 'falling-number';
+                drop.innerText = chars[Math.floor(Math.random() * chars.length)];
+                
+                // Posisi, ukuran, dan animasi acak
+                drop.style.left = Math.random() * 100 + '%';
+                drop.style.fontSize = (Math.random() * 1.5 + 0.8) + 'rem';
+                drop.style.animationDuration = (Math.random() * 4 + 3) + 's'; // 3-7 detik
+                drop.style.color = colors[Math.floor(Math.random() * colors.length)];
+                drop.style.opacity = Math.random() * 0.4 + 0.1;
+
+                container.appendChild(drop);
+
+                // Hapus elemen setelah selesai animasi
+                setTimeout(() => {
+                    if (drop.parentNode === container) {
+                        drop.remove();
+                    }
+                }, 7000); 
+            }, 200); // Muncul tiap 200ms
+        }
+
+        // Transisi dari Start ke App
+        startBtn.addEventListener('click', () => {
+            // Beri efek transisi
+            startScreen.classList.add('hidden-screen');
+            setTimeout(() => {
+                appScreen.classList.remove('hidden-screen');
+                // Inisialisasi atau update chart agar ukurannya pas dengan container baru
+                if(!scatterChart) {
+                    initChart();
+                } else {
+                    scatterChart.resize();
+                }
+            }, 600); // Sesuaikan dengan durasi CSS transition
+        });
+
+        // --- SISTEM APLIKASI UTAMA ---
+
+        // Render baris tabel (10 Baris)
+        function initTable() {
+            tbody.innerHTML = '';
+            for (let i = 1; i <= 10; i++) {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b border-white/5 hover:bg-white/5 transition-colors group';
+                tr.innerHTML = `
+                    <td class="p-1 text-center font-bold text-gray-500 font-['Orbitron'] text-[10px] group-hover:text-[var(--cute-cyan)] transition-colors">${i}</td>
+                    <td class="p-1 px-2">
+                        <input type="number" class="data-x neon-input" data-row="${i}" placeholder="0" oninput="handleDataChange()">
+                    </td>
+                    <td class="p-1 px-2">
+                        <input type="number" class="data-y neon-input" data-row="${i}" placeholder="0" oninput="handleDataChange()">
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        // Ambil data yang valid dari tabel
+        function getData() {
+            const inputsX = document.querySelectorAll('.data-x');
+            const inputsY = document.querySelectorAll('.data-y');
+            let dataPoints = [];
+
+            for (let i = 0; i < 10; i++) {
+                const xVal = parseFloat(inputsX[i].value);
+                const yVal = parseFloat(inputsY[i].value);
+                if (!isNaN(xVal) && !isNaN(yVal)) {
+                    dataPoints.push({ x: xVal, y: yVal });
+                }
+            }
+            return dataPoints;
+        }
+
+        // Reset grafik saat mengetik data baru
+        function handleDataChange() {
+            showRegressionLine = false;
+            resultsArea.classList.add('hidden');
+            errorArea.classList.add('hidden');
+            updateChart();
+        }
+
+        // Update Label Sumbu di Chart berdasarkan input siswa
+        function updateChartLabels() {
+            if (scatterChart) {
+                // Menghindari label terlalu panjang, ambil sebagian jika kepanjangan
+                let xText = varXInput.value || 'Variabel X';
+                let yText = varYInput.value || 'Variabel Y';
+                
+                if (xText === "Ketik Variabel X disini") xText = "Variabel X";
+                if (yText === "Ketik Variabel Y disini") yText = "Variabel Y";
+
+                scatterChart.options.scales.x.title.text = xText.toUpperCase();
+                scatterChart.options.scales.y.title.text = yText.toUpperCase();
+                scatterChart.update();
+            }
+        }
+
+        // Inisialisasi Chart.js Tema Edukasi Futuristik
+        function initChart() {
+            const ctx = document.getElementById('scatterChart').getContext('2d');
+            
+            Chart.defaults.font.family = "'Quicksand', sans-serif";
+            Chart.defaults.color = '#e2e8f0'; 
+
+            let xLabel = varXInput.value === "Ketik Variabel X disini" ? "VARIABEL X" : varXInput.value.toUpperCase();
+            let yLabel = varYInput.value === "Ketik Variabel Y disini" ? "VARIABEL Y" : varYInput.value.toUpperCase();
+
+            scatterChart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Titik Data Siswa',
+                            data: [],
+                            backgroundColor: '#00e5ff', 
+                            borderColor: '#ffffff',
+                            borderWidth: 2,
+                            pointRadius: 7,
+                            pointHoverRadius: 10,
+                            pointHoverBackgroundColor: '#ff5cd1',
+                        },
+                        {
+                            label: 'Garis Regresi',
+                            data: [],
+                            type: 'line',
+                            borderColor: '#ff5cd1', 
+                            backgroundColor: 'transparent',
+                            borderWidth: 4,
+                            pointRadius: 0,
+                            fill: false,
+                            tension: 0, // Garis lurus
+                            hidden: true,
+                            borderDash: [5, 5] // Sedikit putus-putus biar estetik
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: { family: "'Orbitron', sans-serif", size: 11 },
+                                color: '#e2e8f0',
+                                usePointStyle: true,
+                                padding: 20,
+                                filter: function(item) {
+                                    if (item.text === 'Garis Regresi') return showRegressionLine;
+                                    return true;
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(26, 11, 46, 0.95)',
+                            titleFont: { family: "'Orbitron', sans-serif", size: 13 },
+                            bodyFont: { family: "'Quicksand', sans-serif", size: 14, weight: 'bold' },
+                            borderColor: '#ff5cd1',
+                            borderWidth: 2,
+                            padding: 10,
+                            cornerRadius: 10,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return `X: ${context.parsed.x}  |  Y: ${context.parsed.y}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: xLabel,
+                                font: { family: "'Orbitron', sans-serif", size: 12, weight: 'bold' },
+                                color: '#00e5ff',
+                                padding: { top: 10 }
+                            },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)', drawBorder: false }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: yLabel,
+                                font: { family: "'Orbitron', sans-serif", size: 12, weight: 'bold' },
+                                color: '#ff5cd1',
+                                padding: { bottom: 10 }
+                            },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)', drawBorder: false }
+                        }
+                    },
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeOutElastic' // Animasi memantul (bouncy) yang lucu
+                    }
+                }
+            });
+        }
+
+        // Perbarui data grafik
+        function updateChart() {
+            const data = getData();
+            scatterChart.data.datasets[0].data = data;
+            
+            if (!showRegressionLine) {
+                scatterChart.data.datasets[1].data = [];
+                scatterChart.data.datasets[1].hidden = true;
+            }
+            scatterChart.update();
+        }
+
+        // Hitung dan Tampilkan Regresi
+        function calculateRegression() {
+            const dataPoints = getData();
+            
+            if (dataPoints.length < 2) {
+                errorArea.classList.remove('hidden');
+                resultsArea.classList.add('hidden');
+                return;
+            }
+
+            errorArea.classList.add('hidden');
+
+            const rawData = dataPoints.map(p => [p.x, p.y]);
+            const xVals = dataPoints.map(p => p.x);
+
+            // Perhitungan menggunakan simple-statistics
+            const linearRegression = ss.linearRegression(rawData);
+            const linearRegressionLine = ss.linearRegressionLine(linearRegression);
+            const r = ss.sampleCorrelation(dataPoints.map(p=>p.x), dataPoints.map(p=>p.y));
+            
+            const minX = Math.min(...xVals);
+            const maxX = Math.max(...xVals);
+            
+            // Beri sedikit ruang (padding) agar garis melewati batas titik data
+            const padding = (maxX - minX) * 0.1;
+            const startX = minX - padding;
+            const endX = maxX + padding;
+
+            const regressionPoints = [
+                { x: startX, y: linearRegressionLine(startX) },
+                { x: endX, y: linearRegressionLine(endX) }
+            ];
+
+            // Tampilkan Garis
+            showRegressionLine = true;
+            scatterChart.data.datasets[1].data = regressionPoints;
+            scatterChart.data.datasets[1].hidden = false;
+            scatterChart.update();
+
+            displayResults(r, linearRegression.m, linearRegression.b);
+        }
+
+        // Format dan tampilkan hasil teks
+        function displayResults(r, slope, intercept) {
+            if (isNaN(r)) r = 0;
+
+            const rFormatted = r.toFixed(3);
+            corrValue.innerText = rFormatted;
+
+            let relation = "TIDAK ADA";
+            let colorClass = "text-gray-400";
+            let glowClass = "";
+            
+            // Klasifikasi Kekuatan & Arah Hubungan yang mudah dipahami
+            if (Math.abs(r) < 0.2) { 
+                relation = "SANGAT LEMAH / ACAK 🤷"; 
+                colorClass = "text-gray-400"; 
+            } 
+            else if (r >= 0.2 && r < 0.6) { 
+                relation = "POSITIF SEDANG ↗️"; 
+                colorClass = "text-[#00e5ff]"; glowClass = "glow-text-cyan"; 
+            } 
+            else if (r >= 0.6) { 
+                relation = "POSITIF KUAT 🚀"; 
+                colorClass = "text-[#00e5ff]"; glowClass = "glow-text-cyan"; 
+            } 
+            else if (r <= -0.2 && r > -0.6) { 
+                relation = "NEGATIF SEDANG ↘️"; 
+                colorClass = "text-[#ff5cd1]"; glowClass = "glow-text-pink"; 
+            } 
+            else if (r <= -0.6) { 
+                relation = "NEGATIF KUAT 📉"; 
+                colorClass = "text-[#ff5cd1]"; glowClass = "glow-text-pink"; 
+            }
+
+            corrType.innerText = relation;
+            corrType.className = `text-xs font-bold ${colorClass} ${glowClass} leading-tight`;
+
+            const sign = intercept < 0 ? '-' : '+';
+            eqValue.innerText = `Y = ${slope.toFixed(2)}X ${sign} ${Math.abs(intercept).toFixed(2)}`;
+
+            resultsArea.classList.remove('hidden');
+            
+            // Animasi masuk kotak hasil (Zoom in)
+            resultsArea.animate([
+                { opacity: 0, transform: 'scale(0.8) translateY(20px)' },
+                { opacity: 1, transform: 'scale(1) translateY(0)' }
+            ], { duration: 500, fill: 'forwards', easing: 'cubic-bezier(0.175, 0.885, 0.32, 1.275)' });
+        }
+
+        // Event Listeners
+        calcBtn.addEventListener('click', calculateRegression);
+        
+        resetBtn.addEventListener('click', () => {
+            document.querySelectorAll('input[type="number"]').forEach(input => input.value = '');
+            showRegressionLine = false;
+            resultsArea.classList.add('hidden');
+            errorArea.classList.add('hidden');
+            
+            varXInput.value = "Ketik Variabel X disini";
+            varYInput.value = "Ketik Variabel Y disini";
+            updateChartLabels();
+            updateChart();
+        });
+
+        // Eksekusi saat Dokumen Siap
+        window.onload = function() {
+            createFallingNumbers();
+            initTable();
+            // Chart diinisialisasi saat klik tombol mulai agar ukurannya akurat
+        };
+    </script>
+</body>
+</html>
